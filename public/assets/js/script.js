@@ -56,7 +56,7 @@ Version      : 1.0
         meanExpand: ['<i class="fal fa-plus"></i>'],
     });
 
-    $(".sidebar__close-btn, .mobile-menu li a, .mobile-menu a").on("click", function() {
+    $(document).on("click", ".sidebar__close-btn, .mobile-menu li a, .mobile-menu a", function() {
         $(".sidebar__area").removeClass("sidebar-opened");
         $(".body-overlay").removeClass("opened");
     });
@@ -64,10 +64,6 @@ Version      : 1.0
     $(".sidebar-toggle-btn").on("click", function() {
         $(".sidebar__area").addClass("sidebar-opened");
         $(".body-overlay").addClass("opened");
-    });
-    $(".sidebar__close-btn").on("click", function() {
-        $(".sidebar__area").removeClass("sidebar-opened");
-        $(".body-overlay").removeClass("opened");
     });
 
     $(".body-overlay").on("click", function() {
@@ -79,74 +75,28 @@ Version      : 1.0
 
     /*
      * ----------------------------------------------------------------------------------------
-     *  MAGNIFIC POPUP JS
-     * ----------------------------------------------------------------------------------------
-     */
-
-    var magnifPopup = function() {
-        $('.work-popup').magnificPopup({
-            type: 'image',
-            removalDelay: 300,
-            mainClass: 'mfp-with-zoom',
-            gallery: {
-                enabled: true
-            },
-            zoom: {
-                enabled: false, // By default it's false, so don't forget to enable it
-
-                duration: 300, // duration of the effect, in milliseconds
-                easing: 'ease-in-out', // CSS transition easing function
-
-                // The "opener" function should return the element from which popup will be zoomed in
-                // and to which popup will be scaled down
-                // By defailt it looks for an image tag:
-                opener: function(openerElement) {
-                    // openerElement is the element on which popup was initialized, in this case its <a> tag
-                    // you don't need to add "opener" option if this code matches your needs, it's defailt one.
-                    return openerElement.is('img') ? openerElement : openerElement.find('img');
-                }
-            }
-        });
-
-
-        $('.popup-youtube, .popup-vimeo, .popup-gmaps').magnificPopup({
-            disableOn: 700,
-            type: 'iframe',
-            mainClass: 'mfp-fade',
-            removalDelay: 160,
-            preloader: false,
-
-            fixedContentPos: false
-        });
-
-    };
-    // Call the functions 
-    magnifPopup();
-
-
-    /*
-     * ----------------------------------------------------------------------------------------
-     *  SCROOL TO UP JS
+     *  SCROLL TO UP JS
      * ----------------------------------------------------------------------------------------
      */
 
     var progressPath = document.querySelector('.progress-wrap path');
-    var pathLength = progressPath.getTotalLength();
-    progressPath.style.transition = progressPath.style.WebkitTransition = 'none';
-    progressPath.style.strokeDasharray = pathLength + ' ' + pathLength;
-    progressPath.style.strokeDashoffset = pathLength;
-    progressPath.getBoundingClientRect();
-    progressPath.style.transition = progressPath.style.WebkitTransition = 'stroke-dashoffset 10ms linear';
-    var updateProgress = function() {
-        var scroll = $(window).scrollTop();
-        var height = $(document).height() - $(window).height();
-        var progress = pathLength - (scroll * pathLength / height);
-        progressPath.style.strokeDashoffset = progress;
+    if (progressPath) {
+        var pathLength = progressPath.getTotalLength();
+        progressPath.style.transition = progressPath.style.WebkitTransition = 'none';
+        progressPath.style.strokeDasharray = pathLength + ' ' + pathLength;
+        progressPath.style.strokeDashoffset = pathLength;
+        progressPath.getBoundingClientRect();
+        progressPath.style.transition = progressPath.style.WebkitTransition = 'stroke-dashoffset 10ms linear';
+        var updateProgress = function() {
+            var scroll = $(window).scrollTop();
+            var height = $(document).height() - $(window).height();
+            var progress = height > 0 ? pathLength - (scroll * pathLength / height) : pathLength;
+            progressPath.style.strokeDashoffset = progress;
+        };
+        updateProgress();
+        $(window).on('scroll', updateProgress);
     }
-    updateProgress();
 
-
-    $(window).scroll(updateProgress);
     var offset = 150;
     var duration = 550;
     jQuery(window).on('scroll', function() {
@@ -158,11 +108,15 @@ Version      : 1.0
     });
     jQuery('.progress-wrap').on('click', function(event) {
         event.preventDefault();
-        jQuery('html, body').animate({
-            scrollTop: 0
-        }, duration);
+        if (typeof lenis !== 'undefined' && lenis) {
+            lenis.scrollTo(0);
+        } else {
+            jQuery('html, body').animate({
+                scrollTop: 0
+            }, duration);
+        }
         return false;
-    })
+    });
 
     /* ==========================================================================
                        SCROLLER ANIMATION
@@ -200,61 +154,46 @@ Version      : 1.0
 
     /*
      * ----------------------------------------------------------------------------------------
-     *  SMOTH SCROOL JS
+     *  Lenis JS & Smooth Scroll
      * ----------------------------------------------------------------------------------------
      */
+    const lenis = typeof Lenis !== 'undefined' ? new Lenis() : null;
+
+    if (lenis) {
+        lenis.on('scroll', ScrollTrigger.update);
+
+        gsap.ticker.add((time) => {
+            lenis.raf(time * 1000);
+        });
+
+        gsap.ticker.lagSmoothing(0);
+    }
 
     function scrollNav() {
-        $('.onepage li a').click(function() {
+        $(document).on('click', '.onepage li a', function(e) {
+            var href = $(this).attr('href');
+            // Allow normal navigation for multi-page links (e.g., about.html)
+            if (!href || href.charAt(0) !== '#') {
+                return;
+            }
+            var $target = $(href);
+            if (!$target.length) {
+                return;
+            }
+            e.preventDefault();
             $(".onepage li a.active").removeClass("active");
             $(this).addClass("active");
 
-            $('html, body').stop().animate({
-                scrollTop: $($(this).attr('href')).offset().top - 100
-            }, 1000);
-            return false;
+            if (lenis) {
+                lenis.scrollTo($target[0], { offset: -100 });
+            } else {
+                $('html, body').stop().animate({
+                    scrollTop: $target.offset().top - 100
+                }, 800);
+            }
         });
     }
     scrollNav();
-
-    /*
-     * ----------------------------------------------------------------------------------------
-     *  Lenis JS
-     * ----------------------------------------------------------------------------------------
-     */
-    const lenis = new Lenis()
-
-
-    lenis.on('scroll', ScrollTrigger.update)
-
-    gsap.ticker.add((time) => {
-        lenis.raf(time * 1000)
-    })
-
-    gsap.ticker.lagSmoothing(0)
-
-    // ## Testimonials Active
-    if ($('.testimonials-wrap').length) {
-        $('.testimonials-wrap').slick({
-            dots: false,
-            infinite: true,
-            autoplay: true,
-            autoplaySpeed: 2000,
-            arrows: true,
-            speed: 1000,
-            focusOnSelect: false,
-            prevArrow: '.testimonial-prev',
-            nextArrow: '.testimonial-next',
-            slidesToShow: 2,
-            slidesToScroll: 1,
-            responsive: [{
-                breakpoint: 767,
-                settings: {
-                    slidesToShow: 1,
-                }
-            }]
-        });
-    }
 
     // ## Achievements Slider
     if ($('.portfolio-slider').length) {
@@ -262,8 +201,10 @@ Version      : 1.0
             dots: true,
             infinite: true,
             autoplay: true,
-            autoplaySpeed: 3000,
-            arrows: false,
+            autoplaySpeed: 3500,
+            arrows: true,
+            prevArrow: '<button type="button" class="slick-prev portfolio-arrow" aria-label="Previous achievement"><i class="ri-arrow-left-s-line"></i></button>',
+            nextArrow: '<button type="button" class="slick-next portfolio-arrow" aria-label="Next achievement"><i class="ri-arrow-right-s-line"></i></button>',
             speed: 800,
             slidesToShow: 3,
             slidesToScroll: 1,
@@ -280,59 +221,12 @@ Version      : 1.0
                     breakpoint: 767,
                     settings: {
                         slidesToShow: 1,
+                        arrows: false
                     }
                 }
             ]
         });
-
-        // Navigate slider with mouse wheel scroll (throttled & cross-browser compatible)
-        var lastScrollTime = 0;
-        $('.portfolio-slider').on('wheel', function(e) {
-            e.preventDefault();
-            var now = new Date().getTime();
-            if (now - lastScrollTime < 350) { // Throttle to prevent multiple rapid triggers
-                return;
-            }
-            lastScrollTime = now;
-
-            var oe = e.originalEvent;
-            var delta = oe.deltaY || oe.detail || (-oe.wheelDelta);
-
-            // Support horizontal wheel scrolling too (like on trackpads)
-            if (oe.deltaX && Math.abs(oe.deltaX) > Math.abs(oe.deltaY)) {
-                delta = oe.deltaX;
-            }
-
-            if (delta > 0) {
-                $(this).slick('slickNext');
-            } else if (delta < 0) {
-                $(this).slick('slickPrev');
-            }
-        });
     }
-
-    // ## Project Filter
-    $(".project-filter li").on('click', function() {
-        $(".project-filter li").removeClass("current");
-        $(this).addClass("current");
-
-        var selector = $(this).attr('data-filter');
-        $('.project-masonry-active').imagesLoaded(function() {
-            $(".project-masonry-active").isotope({
-                itemSelector: '.item',
-                filter: selector,
-                masonry: {
-                    columnWidth: '.item'
-                }
-            });
-        });
-
-    });
-
-
-
-    // ## Nice Select
-    $('select').niceSelect();
 
 
     // ## WOW Animation
@@ -375,8 +269,10 @@ Version      : 1.0
         var subject = $.trim($("#subject").val());
         var message = $.trim($("#message").val());
 
+        var defaultErrorHtml = '<i class="ri-error-warning-line"></i> Message could not be sent. Please feel free to email directly at <a href="mailto:sathviknamburi0@gmail.com" style="text-decoration: underline; color: #ef4444;">sathviknamburi0@gmail.com</a>.';
+
         if (!name || !email || !subject || !message || !isValidEmail(email)) {
-            $('#contactForm .input-error').fadeIn(400);
+            $('#contactForm .input-error').html(defaultErrorHtml).fadeIn(400);
             $('#contactForm .input-success').hide();
             return false;
         }
@@ -398,27 +294,36 @@ Version      : 1.0
                 _subject: "Portfolio Contact: " + subject,
                 subject: subject,
                 message: message,
+                _url: window.location.href,
                 _captcha: "false",
                 _template: "table"
             })
         })
         .then(function(response) {
-            return response.json();
+            return response.json().catch(function() { return {}; }).then(function(data) {
+                return { ok: response.ok, data: data };
+            });
         })
-        .then(function(data) {
+        .then(function(result) {
+            var data = result.data || {};
             $btn.prop('disabled', false).html(originalBtnHtml);
-            if (data.success === "true" || data.success === true || data.message) {
+            if (result.ok && (data.success === "true" || data.success === true)) {
                 $('#contactForm .input-success').fadeIn(600);
                 $('#contactForm .input-error').hide();
                 $form[0].reset();
             } else {
-                $('#contactForm .input-error').fadeIn(600);
+                var $err = $('#contactForm .input-error');
+                $err.html(defaultErrorHtml);
+                if (data.message) {
+                    $err.append(' (' + $('<span>').text(data.message).html() + ')');
+                }
+                $err.fadeIn(600);
                 $('#contactForm .input-success').hide();
             }
         })
         .catch(function() {
             $btn.prop('disabled', false).html(originalBtnHtml);
-            $('#contactForm .input-error').fadeIn(600);
+            $('#contactForm .input-error').html(defaultErrorHtml).fadeIn(600);
             $('#contactForm .input-success').hide();
         });
 
@@ -459,36 +364,39 @@ Version      : 1.0
        ========================================================================== */
 
     $(window).on('load', function() {
-
-
         const svg = document.getElementById("preloaderSvg");
+        const preloaderEl = document.querySelector(".preloader");
+        if (!svg || !preloaderEl) {
+            return;
+        }
         const tl = gsap.timeline();
         const curve = "M0 502S175 272 500 272s500 230 500 230V0H0Z";
         const flat = "M0 2S175 1 500 1s500 1 500 1V0H0Z";
 
+        tl.set(".preloader", { pointerEvents: "none" });
         tl.to(".preloader-heading .load-text , .preloader-heading .cont", {
-            delay: 1.5,
-            y: -100,
+            delay: 0.15,
+            duration: 0.3,
+            y: -60,
             opacity: 0,
         });
         tl.to(svg, {
-            duration: 0.5,
+            duration: 0.3,
             attr: { d: curve },
-            ease: "power2.easeIn",
+            ease: "power2.in",
         }).to(svg, {
-            duration: 0.5,
+            duration: 0.3,
             attr: { d: flat },
-            ease: "power2.easeOut",
+            ease: "power2.out",
         });
         tl.to(".preloader", {
+            duration: 0.35,
             y: -1500,
         });
-        tl.to(".preloader", {
+        tl.set(".preloader", {
             zIndex: -1,
             display: "none",
         });
-
-
     });
 
     /*
@@ -497,43 +405,44 @@ Version      : 1.0
      * ----------------------------------------------------------------------------------------
      */
     const cursorBall = document.getElementById('ball');
+    const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
 
-    document.addEventListener('mousemove', function(e) {
-        // Update cursor position and opacity on mousemove
-        gsap.to(cursorBall, {
-            duration: 0.3,
-            x: e.clientX,
-            y: e.clientY,
-            opacity: 1, // Ensure cursor is visible
-            ease: 'power2.out'
-        });
-    });
-
-    // Hover effect on elements
-    const hoverElements = document.querySelectorAll('a');
-    hoverElements.forEach(function(element) {
-        element.addEventListener('mouseenter', function() {
-            // Animate cursorBall on mouseenter
-            cursorBall.classList.add('hovered');
+    if (cursorBall && !isTouchDevice) {
+        document.addEventListener('mousemove', function(e) {
             gsap.to(cursorBall, {
                 duration: 0.3,
-                scale: 2, // Increase scale
-                opacity: 0, // Set opacity to 0
-                ease: 0.1
-            });
-        });
-
-        element.addEventListener('mouseleave', function() {
-            // Restore cursorBall on mouseleave
-            cursorBall.classList.remove('hovered');
-            gsap.to(cursorBall, {
-                duration: 0.3,
-                scale: 1, // Restore scale to normal
-                opacity: 1, // Restore opacity
+                x: e.clientX,
+                y: e.clientY,
+                opacity: 1,
                 ease: 'power2.out'
             });
         });
-    });
+
+        const hoverElements = document.querySelectorAll('a, button');
+        hoverElements.forEach(function(element) {
+            element.addEventListener('mouseenter', function() {
+                cursorBall.classList.add('hovered');
+                gsap.to(cursorBall, {
+                    duration: 0.3,
+                    scale: 2,
+                    opacity: 0,
+                    ease: 'power2.out'
+                });
+            });
+
+            element.addEventListener('mouseleave', function() {
+                cursorBall.classList.remove('hovered');
+                gsap.to(cursorBall, {
+                    duration: 0.3,
+                    scale: 1,
+                    opacity: 1,
+                    ease: 'power2.out'
+                });
+            });
+        });
+    } else if (cursorBall) {
+        cursorBall.style.display = 'none';
+    }
 
 
 
